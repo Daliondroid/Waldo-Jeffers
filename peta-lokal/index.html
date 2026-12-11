@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>WebGIS Kota Bogor</title>
+  <link rel="stylesheet" href="leaflet/leaflet.css">
+  <style>
+    body {
+      margin: 10px;
+    }
+    #map {
+      width: 100%;
+      height: 500px;
+      border: 1px solid gray;
+    }
+  </style>
+</head>
+<body>
+  <h2>Peta WebGIS Kota Bogor</h2>
+
+  <div id="map" style="width: 100%; height: 500px;"></div>
+
+  <p>
+    <b>Keterangan:</b><br>
+    - Titik Biru : Kampus<br>
+    - Titik Merah : Sekolah<br>
+    - Poligon Hijau : Kawasan Pendidikan Tinggi<br>
+    - Poligon Oranye : Kawasan Pendidikan &amp; Umum
+  </p>
+
+  <script src="leaflet/leaflet.js"></script>
+  <script>
+    var map = L.map('map').setView([-6.592, 106.808], 14);
+
+    // Basemap (pakai Carto & Esri agar tidak kena 403 saat dibuka lewat file://)
+    var basemap = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: 'CARTO / OpenStreetMap'
+    }).addTo(map);
+
+    var satelit = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19,
+      attribution: 'Esri'
+    });
+
+    // Data Poligon (GeoJSON: [longitude, latitude])
+    var dataPoligon = {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "nama": "Kawasan Cilibende - Gunung Gede",
+            "warna": "green"
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [[
+              [106.803, -6.5795],
+              [106.812, -6.5795],
+              [106.812, -6.5885],
+              [106.803, -6.5885],
+              [106.803, -6.5795]
+            ]]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "nama": "Kawasan Baranangsiang",
+            "warna": "orange"
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [[
+              [106.8045, -6.5945],
+              [106.8155, -6.5945],
+              [106.8155, -6.606],
+              [106.8045, -6.606],
+              [106.8045, -6.5945]
+            ]]
+          }
+        }
+      ]
+    };
+
+    // Data Titik (GeoJSON: [longitude, latitude])
+    var dataTitik = {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": { "nama": "IPB Cilibende", "jenis": "Kampus" },
+          "geometry": { "type": "Point", "coordinates": [106.806, -6.582] }
+        },
+        {
+          "type": "Feature",
+          "properties": { "nama": "IPB Gunung Gede", "jenis": "Kampus" },
+          "geometry": { "type": "Point", "coordinates": [106.809, -6.5865] }
+        },
+        {
+          "type": "Feature",
+          "properties": { "nama": "IPB Baranangsiang", "jenis": "Kampus" },
+          "geometry": { "type": "Point", "coordinates": [106.8085, -6.6035] }
+        },
+        {
+          "type": "Feature",
+          "properties": { "nama": "SMAN 3 Bogor", "jenis": "Sekolah" },
+          "geometry": { "type": "Point", "coordinates": [106.8065, -6.596] }
+        }
+      ]
+    };
+
+    // Tampilkan Poligon dulu supaya tidak menutupi titik
+    var layerPoligon = L.geoJSON(dataPoligon, {
+      style: function(feature) {
+        return {
+          color: 'black',
+          fillColor: feature.properties.warna,
+          weight: 2,
+          fillOpacity: 0.35
+        };
+      },
+      onEachFeature: function(feature, layer) {
+        layer.bindPopup('<b>' + feature.properties.nama + '</b>');
+      }
+    }).addTo(map);
+
+    // Tampilkan Titik
+    var layerTitik = L.geoJSON(dataTitik, {
+      pointToLayer: function(feature, latlng) {
+        var warna = feature.properties.jenis == 'Kampus' ? 'blue' : 'red';
+        return L.circleMarker(latlng, {
+          radius: 8,
+          color: 'white',
+          fillColor: warna,
+          weight: 2,
+          fillOpacity: 0.9
+        });
+      },
+      onEachFeature: function(feature, layer) {
+        layer.bindPopup('<b>' + feature.properties.nama + '</b><br>' + feature.properties.jenis);
+      }
+    }).addTo(map);
+
+    // Kontrol layer & skala
+    var baseMaps = {
+      'Peta Jalan': basemap,
+      'Satelit': satelit
+    };
+    var overlayMaps = {
+      'Poligon': layerPoligon,
+      'Titik': layerTitik
+    };
+    L.control.layers(baseMaps, overlayMaps).addTo(map);
+    L.control.scale({ imperial: false }).addTo(map);
+  </script>
+</body>
+</html>
